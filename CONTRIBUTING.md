@@ -23,6 +23,17 @@ python -m unittest discover -s tests -v
 No Whisper model download, GPU, Gradio installation, or network access is needed
 to run these unit tests.
 
+With the application dependencies installed, run the optional loopback UI/API
+smoke test:
+
+```bash
+python tests/smoke_app.py
+```
+
+It uses a synthetic silent WAV, a deterministic Whisper stand-in, temporary output
+files, and the actual Gradio event bindings. No real recordings, model downloads,
+GPU or remote transcription service are involved.
+
 ## Pull request checklist
 
 - [ ] Explain the user problem and the behavior changed.

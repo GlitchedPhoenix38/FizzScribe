@@ -7,14 +7,17 @@ Independent, privacy-first local transcription workspace. Built with Gradio and 
 - Fast (small), Balanced (large-v3-turbo), and Accuracy (large-v3, default) presets.
 - Automatic or manual language selection, including English, Hindi, Urdu, Arabic, Marathi, Bengali, Tamil and Telugu.
 - Original-language transcription or English translation.
-- Editable timestamped transcript, optional word timestamps, adjustable beam size and optional VAD.
-- TXT, SRT and WebVTT exports; persistent local history; search inside transcript; save edited TXT.
+- Editable timestamped transcript, optional internal word alignment, adjustable beam size and optional VAD.
+- TXT, SRT and WebVTT exports; persistent local history; search inside transcript; save corrected TXT, SRT and WebVTT in one action while preserving cue timings and originals, or save an unrestricted TXT-only copy.
 - CUDA-first with precision fallbacks and CPU fallback. No account, API key or cloud service.
 
 ## Accuracy first
 The default is full Whisper large-v3, not turbo. Turbo is the faster alternative. Accuracy depends on audio quality, background noise, overlapping speakers, language and accent; no model guarantees every word. This app does not claim speaker labels or calibrated word-level confidence.
 
 For best results choose Accuracy, select the spoken language if auto-detection is wrong, keep original-language transcription, use beam size 5–8, and leave VAD off when quiet words matter.
+
+## Correct a transcript
+Edit the words on each existing transcript line, retaining the original number and order of lines and any displayed timestamp prefixes. Select **Save corrected TXT + SRT + VTT** to regenerate all three download files with the same start/end times. A corrected revision appears in local history without overwriting the original. To add, remove or rearrange lines, select **Save TXT only**; the original timed files remain unchanged. Timed exports use segment-level cues, not individual-word captions.
 
 ## Hardware
 Tuned for RTX 4050 Laptop GPU (6 GB VRAM) and 16 GB RAM. The app tries CUDA float16, CUDA int8-float16, CUDA int8, then CPU int8. Use Balanced if GPU memory is limited.

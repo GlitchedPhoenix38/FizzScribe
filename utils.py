@@ -88,3 +88,70 @@ def format_speed_ratio(audio_seconds: float, elapsed: float) -> str:
     if audio_seconds and elapsed > 0:
         return f"{audio_seconds / elapsed:.1f}x realtime"
     return "n/a"
+
+
+def parse_srt_entries(document: str) -> list[tuple[float, float, str]]:
+    """Read FizzScribe's generated SRT format, keeping millisecond precision."""
+    import re
+
+    def seconds(value: str) -> float:
+        hours, minutes, secs, millis = map(int, re.split(r"[:,]", value))
+        if minutes >= 60 or secs >= 60:
+            raise ValueError("Invalid subtitle time.")
+        return (hours * 3_600_000 + minutes * 60_000 + secs * 1000 + millis) / 1000
+
+    result = []
+    stamp_pattern = r"(\d{2,}:\d{2}:\d{2},\d{3})"
+    for block in re.split(r"\n[ \t]*\n", document.replace("\r\n", "\n").strip()):
+        if not block:
+            continue
+        lines = block.split("\n")
+        match = re.fullmatch(stamp_pattern + r" --> " + stamp_pattern, lines[1]) if len(lines) >= 3 else None
+        if not lines[0].isdigit() or match is None:
+            raise ValueError("Invalid subtitle file.")
+        start, end = map(seconds, match.groups())
+        text = "\n".join(lines[2:]).strip()
+        if end < start or not text:
+            raise ValueError("Invalid subtitle cue.")
+        result.append((start, end, text))
+    return result
+
+
+def apply_transcript_edits(
+    original: str, edited: str, entries: list[tuple[float, float, str]]
+) -> list[tuple[float, float, str]]:
+    """Apply one text edit per original cue without ever changing cue timing.
+
+    Detect timestamp display from the actual saved transcript, not the current
+    checkbox; existing history entries can therefore be corrected too.
+    Reject structural changes rather than guessing how to retime captions.
+    """
+    import re
+
+    originals, edits = original.splitlines(), edited.splitlines()
+    if not entries:
+        raise ValueError("No timed cues are available. Save a TXT-only copy instead.")
+    if len(originals) != len(entries):
+        raise ValueError("The saved transcript does not map to its captions. Save a TXT-only copy instead.")
+    if len(edits) != len(entries) or any(not line.strip() for line in edits):
+        raise ValueError(f"Keep all {len(entries)} cue lines, with no blank lines. To restructure text, save a TXT-only copy.")
+    # Determine whether the source was displayed with timestamp prefixes.
+    # Match exact original cue content first: '[1:02]' can be literal speech.
+    plain = all(line.strip() == cue for line, (_, _, cue) in zip(originals, entries))
+    result = []
+    for index, ((start, end, cue), before, after) in enumerate(zip(entries, originals, edits), 1):
+        if plain:
+            corrected = after.strip()
+        else:
+            match = re.fullmatch(r"(\[(?:\d+:)?\d+:\d{2}\])\s+(.*)", before.strip())
+            if not match or match.group(2) != cue:
+                raise ValueError("The saved transcript and caption text do not match. Save a TXT-only copy instead.")
+            prefix = match.group(1)
+            corrected_match = re.fullmatch(re.escape(prefix) + r"\s+(\S.*)", after.strip())
+            if not corrected_match:
+                raise ValueError(f"Cue {index}: keep the original timestamp {prefix} and edit only its text.")
+            corrected = corrected_match.group(1).strip()
+        if not corrected:
+            raise ValueError(f"Cue {index} cannot be empty.")
+        result.append((start, end, corrected))
+    return result
